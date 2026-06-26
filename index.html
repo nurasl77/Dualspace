@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DualSpace — Двухоконное рабочее пространство</title>
+    <style>
+        :root {
+            --bg-color: #121826;
+            --panel-bg: #1e293b;
+            --header-bg: #0f172a;
+            --border-color: #334155;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger-color: #ef4444;
+            --success-color: #10b981;
+            --radius: 12px;
+            --transition: all 0.2s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body, html {
+            height: 100%;
+            width: 100%;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Navigation Bar */
+        .top-navbar {
+            height: 54px;
+            background-color: var(--header-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            color: var(--accent-color);
+        }
+
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn {
+            background-color: var(--panel-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn:hover {
+            background-color: var(--border-color);
+            border-color: var(--text-muted);
+        }
+
+        .btn-accent {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-icon {
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Main Workspace Container */
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: row; /* Default horizontal split */
+            width: 100%;
+            height: calc(100% - 54px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .workspace.vertical {
+            flex-direction: column;
+        }
+
+        /* Window Panel */
+        .window-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--panel-bg);
+            position: relative;
+            min-width: 200px;
+            min-height: 150px;
+            transition: flex 0.1s ease;
+        }
+
+        /* Fullscreen state for a panel */
+        .window-panel.fullscreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+        }
+
+        /* Divider / Splitter */
+        .splitter {
+            width: 8px;
+            background-color: var(--header-bg);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            cursor: col-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            position: relative;
+            z-index: 10;
+        }
+
+        .workspace.vertical .splitter {
+            width: 100%;
+            height: 8px;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            border-left: none;
+            border-right: none;
+            cursor: row-resize;
+        }
+
+        .splitter:hover, .splitter.dragging {
+            background-color: var(--accent-color);
+        }
+
+        .splitter-handle {
+            width: 2px;
+            height: 24px;
+            background-color: var(--text-muted);
+            border-radius: 2px;
+        }
+
+        .workspace.vertical .splitter-handle {
+            width: 24px;
+            height: 2px;
+        }
+
+        /* Window Header / Toolbar */
+        .window-header {
+            height: 46px;
+            background-color: var(--header-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            gap: 8px;
+        }
+
+        .window-title-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .window-number {
+            background-color: var(--border-color);
+            color: var(--text-color);
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .mode-select {
+            background-color: var(--panel-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .mode-select:hover, .mode-select:focus {
+            border-color: var(--accent-color);
+        }
+
+        .window-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .url-bar-container {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            max-width: 500px;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 2px 6px;
+            margin: 0 8px;
+            transition: var(--transition);
+        }
+
+        .url-bar-container:focus-within {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        .url-input {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            padding: 6px 8px;
+            font-size: 0.85rem;
+            width: 100%;
+            outline: none;
+        }
+
+        .url-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .url-btn:hover {
+            color: var(--text-color);
+            background-color: var(--border-color);
+        }
+
+        /* Window Body / Content Area */
+        .window-body {
+            flex: 1;
+            width: 100%;
+            height: calc(100% - 46px);
+            position: relative;
+            background-color: #0f172a;
+        }
+
+        .window-content {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: none;
+        }
+
+        .window-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Browser Content (iframe) */
+        .iframe-container {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: #ffffff;
+        }
+
+        /* Notes Content */
+        .notes-container {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            background-color: var(--panel-bg);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .notes-textarea {
+            flex: 1;
+            width: 100%;
+            background-color: var(--header-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            font-size: 1rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .notes-textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        .notes-toolbar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+
+        /* Drawing Canvas Content */
+        .canvas-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--panel-bg);
+        }
+
+        .canvas-toolbar {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background-color: var(--header-bg);
+        }
+
+        .color-picker {
+            -webkit-appearance: none;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            background: transparent;
+        }
+
+        .color-picker::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .color-picker::-webkit-color-swatch {
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+        }
+
+        .range-slider {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+        }
+
+        .drawing-canvas {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            cursor: crosshair;
+        }
+
+        /* Code Editor Content */
+        .code-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--panel-bg);
+        }
+
+        .code-workarea {
+            flex: 1;
+            display: flex;
+            height: 100%;
+            width: 100%;
+        }
+
+        .code-editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .code-preview-panel {
+            flex: 1;
+            background-color: #ffffff;
+            height: 100%;
+        }
+
+        .code-textarea {
+            flex: 1;
+            width: 100%;
+            background-color: #0d1117;
+            color: #58a6ff;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.95rem;
+            padding: 16px;
+            border: none;
+            resize: none;
+            outline: none;
+            line-height: 1.4;
+        }
+
+        .code-header {
+            padding: 8px 16px;
+            background-color: var(--header-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Help Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 600px;
+            padding: 28px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            position: relative;
+            transform: translateY(20px);
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-body {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .modal-body p {
+            margin-bottom: 12px;
+        }
+
+        .modal-body ul {
+            margin-left: 20px;
+            margin-bottom: 12px;
+        }
+
+        .modal-body li {
+            margin-bottom: 6px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            color: white;
+        }
+
+        /* Notice banner for iframe limitations */
+        .iframe-notice {
+            padding: 8px 12px;
+            background-color: rgba(245, 158, 11, 0.1);
+            border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fcd34d;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .notice-close {
+            cursor: pointer;
+            font-weight: bold;
+            padding: 0 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navbar -->
+    <header class="top-navbar">
+        <div class="logo-area">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="18" rx="2" ry="2"></rect>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+            </svg>
+            <span>DualSpace</span>
+        </div>
+        <div class="nav-controls">
+            <button class="btn" id="toggle-layout-btn" onclick="toggleLayout()" title="Изменить расположение (горизонтально / вертикально)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                </svg>
+                <span>Вертикальный вид</span>
+            </button>
+            <button class="btn btn-accent" onclick="toggleModal(true)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 16v-1"></path>
+                    <path d="M12 12c.5-1 2-1.5 2-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2"></path>
+                </svg>
+                <span>Как это работает?</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace" id="workspace">
+        
+        <!-- WINDOW 1 -->
+        <section class="window-panel" id="window-1">
+            <div class="window-header">
+                <div class="window-title-group">
+                    <div class="window-number">1</div>
+                    <select class="mode-select" id="mode-select-1" onchange="changeMode(1, this.value)">
+                        <option value="browser">🌐 Веб-браузер</option>
+                        <option value="notes">📝 Заметки</option>
+                        <option value="canvas">🎨 Доска для рисования</option>
+                        <option value="code">💻 Редактор кода (HTML/JS)</option>
+                    </select>
+                </div>
+                
+                <!-- URL bar (visible only in browser mode) -->
+                <div class="url-bar-container" id="url-bar-1">
+                    <input type="text" class="url-input" id="url-input-1" placeholder="Введите URL (например, wikipedia.org) или ссылку..." value="https://ru.wikipedia.org" onkeydown="if(event.key === 'Enter') loadUrl(1)">
+                    <button class="url-btn" onclick="loadUrl(1)" title="Перейти">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="window-controls">
+                    <button class="btn btn-icon" onclick="toggleFullscreen(1)" title="На весь экран">
+                        <svg id="fs-icon-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <polyline points="9 21 3 21 3 15"></polyline>
+                            <line x1="21" y1="3" x2="14" y2="10"></line>
+                            <line x1="3" y1="21" x2="10" y2="14"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="window-body">
+                <!-- Browser View -->
+                <div class="window-content active" id="content-1-browser">
+                    <div class="iframe-notice" id="notice-1">
+                        <span>💡 Некоторые сайты (Google, YouTube) блокируют встраивание. Используйте разрешенные сайты или спец. ссылки для встраивания (embed).</span>
+                        <span class="notice-close" onclick="this.parentElement.style.display='none'">✕</span>
+                    </div>
+                    <iframe class="iframe-container" id="iframe-1" src="https://ru.wikipedia.org" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                </div>
+
+                <!-- Notes View -->
+                <div class="window-content" id="content-1-notes">
+                    <div class="notes-container">
+                        <div class="notes-toolbar">
+                            <span>Текстовые заметки (сохраняются автоматически)</span>
+                            <button class="btn" onclick="clearNotes(1)">Очистить</button>
+                        </div>
+                        <textarea class="notes-textarea" id="notes-text-1" placeholder="Пишите свои заметки или идеи здесь..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Canvas View -->
+                <div class="window-content" id="content-1-canvas">
+                    <div class="canvas-wrapper">
+                        <div class="canvas-toolbar">
+                            <input type="color" class="color-picker" id="brush-color-1" value="#3b82f6">
+                            <div class="range-slider">
+                                <span>Толщина:</span>
+                                <input type="range" id="brush-size-1" min="1" max="20" value="4">
+                            </div>
+                            <button class="btn" onclick="clearCanvas(1)">Очистить доску</button>
+                        </div>
+                        <canvas class="drawing-canvas" id="canvas-1"></canvas>
+                    </div>
+                </div>
+
+                <!-- Code View -->
+                <div class="window-content" id="content-1-code">
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span>HTML / CSS / JS Редактор</span>
+                            <button class="btn btn-accent" onclick="runCode(1)">Запустить код ▶</button>
+                        </div>
+                        <div class="code-workarea">
+                            <div class="code-editor-panel">
+                                <textarea class="code-textarea" id="code-input-1">&lt;h1 style="color: #2563eb; font-family: sans-serif; text-align: center; margin-top: 50px;"&gt;
+  Привет, мир! 🚀
+&lt;/h1&gt;
+&lt;p style="text-align: center; color: #64748b; font-family: sans-serif;"&gt;
+  Редактируйте код слева и нажимайте «Запустить код».
+&lt;/p&gt;</textarea>
+                            </div>
+                            <div class="code-preview-panel">
+                                <iframe class="iframe-container" id="code-preview-1"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SPLITTER -->
+        <div class="splitter" id="splitter">
+            <div class="splitter-handle"></div>
+        </div>
+
+        <!-- WINDOW 2 -->
+        <section class="window-panel" id="window-2">
+            <div class="window-header">
+                <div class="window-title-group">
+                    <div class="window-number">2</div>
+                    <select class="mode-select" id="mode-select-2" onchange="changeMode(2, this.value)">
+                        <option value="browser">🌐 Веб-браузер</option>
+                        <option value="notes" selected>📝 Заметки</option>
+                        <option value="canvas">🎨 Доска для рисования</option>
+                        <option value="code">💻 Редактор кода (HTML/JS)</option>
+                    </select>
+                </div>
+                
+                <!-- URL bar -->
+                <div class="url-bar-container" id="url-bar-2" style="display: none;">
+                    <input type="text" class="url-input" id="url-input-2" placeholder="Введите URL (например, wikipedia.org) или ссылку..." value="https://ru.wikipedia.org" onkeydown="if(event.key === 'Enter') loadUrl(2)">
+                    <button class="url-btn" onclick="loadUrl(2)" title="Перейти">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="window-controls">
+                    <button class="btn btn-icon" onclick="toggleFullscreen(2)" title="На весь экран">
+                        <svg id="fs-icon-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <polyline points="9 21 3 21 3 15"></polyline>
+                            <line x1="21" y1="3" x2="14" y2="10"></line>
+                            <line x1="3" y1="21" x2="10" y2="14"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="window-body">
+                <!-- Browser View -->
+                <div class="window-content" id="content-2-browser">
+                    <div class="iframe-notice" id="notice-2">
+                        <span>💡 Некоторые сайты (Google, YouTube) блокируют встраивание. Используйте разрешенные сайты или спец. ссылки для встраивания (embed).</span>
+                        <span class="notice-close" onclick="this.parentElement.style.display='none'">✕</span>
+                    </div>
+                    <iframe class="iframe-container" id="iframe-2" src="https://ru.wikipedia.org" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                </div>
+
+                <!-- Notes View -->
+                <div class="window-content active" id="content-2-notes">
+                    <div class="notes-container">
+                        <div class="notes-toolbar">
+                            <span>Текстовые заметки (сохраняются автоматически)</span>
+                            <button class="btn" onclick="clearNotes(2)">Очистить</button>
+                        </div>
+                        <textarea class="notes-textarea" id="notes-text-2" placeholder="Пишите свои заметки или идеи здесь..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Canvas View -->
+                <div class="window-content" id="content-2-canvas">
+                    <div class="canvas-wrapper">
+                        <div class="canvas-toolbar">
+                            <input type="color" class="color-picker" id="brush-color-2" value="#ef4444">
+                            <div class="range-slider">
+                                <span>Толщина:</span>
+                                <input type="range" id="brush-size-2" min="1" max="20" value="4">
+                            </div>
+                            <button class="btn" onclick="clearCanvas(2)">Очистить доску</button>
+                        </div>
+                        <canvas class="drawing-canvas" id="canvas-2"></canvas>
+                    </div>
+                </div>
+
+                <!-- Code View -->
+                <div class="window-content" id="content-2-code">
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span>HTML / CSS / JS Редактор</span>
+                            <button class="btn btn-accent" onclick="runCode(2)">Запустить код ▶</button>
+                        </div>
+                        <div class="code-workarea">
+                            <div class="code-editor-panel">
+                                <textarea class="code-textarea" id="code-input-2">&lt;h2 style="color: #10b981; font-family: sans-serif; text-align: center; margin-top: 50px;"&gt;
+  Второе окно для экспериментов 💡
+&lt;/h2&gt;</textarea>
+                            </div>
+                            <div class="code-preview-panel">
+                                <iframe class="iframe-container" id="code-preview-2"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal" onclick="if(event.target === this) toggleModal(false)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="toggleModal(false)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <h2 class="modal-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="28" height="28" style="color: var(--accent-color);">
+                    <rect x="2" y="3" width="20" height="18" rx="2" ry="2"></rect>
+                    <line x1="12" y1="3" x2="12" y2="21"></line>
+                </svg>
+                Добро пожаловать в DualSpace!
+            </h2>
+            <div class="modal-body">
+                <p>Этот сайт позволяет вам открыть <b>два независимых окна</b> одновременно для максимальной продуктивности.</p>
+                <p><b>Возможности системы:</b></p>
+                <ul>
+                    <li><b>Гибкие режимы работы:</b> в каждом окне можно открыть Веб-браузер, Заметки, Доску для рисования или Редактор кода.</li>
+                    <li><b>Настройка макета:</b> переключайтесь между вертикальным и горизонтальным разделением экрана с помощью кнопки в верхнем меню.</li>
+                    <li><b>Изменение размеров:</b> перетаскивайте разделительную полосу между окнами, чтобы настроить пропорции.</li>
+                    <li><b>Полноэкранный режим:</b> любое из окон можно развернуть на весь экран с помощью иконки в правом верхнем углу окна.</li>
+                </ul>
+                <p><i>Примечание к веб-браузеру:</i> Некоторые популярные сайты (например, Google, YouTube, GitHub) используют защиту `X-Frame-Options` и не позволяют открывать себя внутри других страниц. Для видео с YouTube используйте ссылки формата <code>https://www.youtube.com/embed/код_видео</code>.</p>
+            </div>
+            <button class="btn btn-accent" style="width: 100%; justify-content: center; padding: 12px; font-size: 1rem;" onclick="toggleModal(false)">Начать работу</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // DOM Elements
+        const workspace = document.getElementById('workspace');
+        const splitter = document.getElementById('splitter');
+        const window1 = document.getElementById('window-1');
+        const window2 = document.getElementById('window-2');
+        const toggleLayoutBtn = document.getElementById('toggle-layout-btn');
+        const helpModal = document.getElementById('help-modal');
+
+        let isVertical = false;
+        let isDragging = false;
+
+        // Splitter Dragging Logic
+        splitter.addEventListener('mousedown', function(e) {
+            isDragging = true;
+            splitter.classList.add('dragging');
+            document.body.style.cursor = isVertical ? 'row-resize' : 'col-resize';
+            
+            // Prevent iframe capturing mouse events during drag
+            document.querySelectorAll('iframe').forEach(iframe => iframe.style.pointerEvents = 'none');
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isDragging) return;
+
+            const containerRect = workspace.getBoundingClientRect();
+            
+            if (!isVertical) {
+                // Horizontal split (side by side)
+                let totalWidth = containerRect.width - splitter.offsetWidth;
+                let leftWidth = e.clientX - containerRect.left;
+                
+                if (leftWidth < 150) leftWidth = 150;
+                if (leftWidth > totalWidth - 150) leftWidth = totalWidth - 150;
+
+                let percentage = (leftWidth / totalWidth) * 100;
+                window1.style.flex = `0 0 ${percentage}%`;
+                window2.style.flex = `1 1 0%`;
+            } else {
+                // Vertical split (top and bottom)
+                let totalHeight = containerRect.height - splitter.offsetHeight;
+                let topHeight = e.clientY - containerRect.top;
+
+                if (topHeight < 100) topHeight = 100;
+                if (topHeight > totalHeight - 100) topHeight = totalHeight - 100;
+
+                let percentage = (topHeight / totalHeight) * 100;
+                window1.style.flex = `0 0 ${percentage}%`;
+                window2.style.flex = `1 1 0%`;
+            }
+        });
+
+        document.addEventListener('mouseup', function(e) {
+            if (isDragging) {
+                isDragging = false;
+                splitter.classList.remove('dragging');
+                document.body.style.cursor = '';
+                
+                // Re-enable iframe pointer events
+                document.querySelectorAll('iframe').forEach(iframe => iframe.style.pointerEvents = 'auto');
+            }
+        });
+
+        // Toggle Layout (Horizontal / Vertical)
+        function toggleLayout() {
+            isVertical = !isVertical;
+            if (isVertical) {
+                workspace.classList.add('vertical');
+                toggleLayoutBtn.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="12" y1="3" x2="12" y2="21"></line>
+                    </svg>
+                    <span>Горизонтальный вид</span>
+                `;
+            } else {
+                workspace.classList.remove('vertical');
+                toggleLayoutBtn.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                    </svg>
+                    <span>Вертикальный вид</span>
+                `;
+            }
+            // Reset flex
+            window1.style.flex = '1';
+            window2.style.flex = '1';
+        }
+
+        // Change Mode for a Window
+        function changeMode(winId, mode) {
+            // Hide all contents for this window
+            document.querySelectorAll(`#window-${winId} .window-content`).forEach(el => {
+                el.classList.remove('active');
+            });
+
+            // Show selected content
+            const activeContent = document.getElementById(`content-${winId}-${mode}`);
+            if (activeContent) {
+                activeContent.classList.add('active');
+            }
+
+            // Show or hide URL bar
+            const urlBar = document.getElementById(`url-bar-${winId}`);
+            if (mode === 'browser') {
+                urlBar.style.display = 'flex';
+            } else {
+                urlBar.style.display = 'none';
+            }
+
+            // Initial setup for specific modes
+            if (mode === 'canvas') {
+                initCanvas(winId);
+            } else if (mode === 'code') {
+                runCode(winId);
+            }
+        }
+
+        // URL Loader
+        function loadUrl(winId) {
+            const input = document.getElementById(`url-input-${winId}`);
+            const iframe = document.getElementById(`iframe-${winId}`);
+            let url = input.value.trim();
+
+            if (!url) return;
+
+            // Simple check to add https:// if missing
+            if (!/^https?:\/\//i.test(url)) {
+                url = 'https://' + url;
+                input.value = url;
+            }
+
+            iframe.src = url;
+        }
+
+        // Toggle Fullscreen for Window
+        function toggleFullscreen(winId) {
+            const win = document.getElementById(`window-${winId}`);
+            const fsIcon = document.getElementById(`fs-icon-${winId}`);
+            const isFS = win.classList.toggle('fullscreen');
+
+            if (isFS) {
+                fsIcon.innerHTML = `
+                    <polyline points="4 14 10 14 10 20"></polyline>
+                    <polyline points="20 10 14 10 14 4"></polyline>
+                    <line x1="14" y1="10" x2="21" y2="3"></line>
+                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                `;
+            } else {
+                fsIcon.innerHTML = `
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <polyline points="9 21 3 21 3 15"></polyline>
+                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                `;
+            }
+            
+            // Resize canvas if active
+            setTimeout(() => {
+                initCanvas(winId, false); // don't clear content on resize if possible
+            }, 200);
+        }
+
+        // Modal Toggle
+        function toggleModal(show) {
+            if (show) {
+                helpModal.classList.add('active');
+            } else {
+                helpModal.classList.remove('active');
+            }
+        }
+
+        // Notes LocalStorage Persistence
+        [1, 2].forEach(id => {
+            const textarea = document.getElementById(`notes-text-${id}`);
+            const saved = localStorage.getItem(`dualspace_notes_${id}`);
+            if (saved) textarea.value = saved;
+
+            textarea.addEventListener('input', () => {
+                localStorage.setItem(`dualspace_notes_${id}`, textarea.value);
+            });
+        });
+
+        function clearNotes(winId) {
+            if (confirm('Вы уверены, что хотите очистить заметки?')) {
+                const textarea = document.getElementById(`notes-text-${winId}`);
+                textarea.value = '';
+                localStorage.removeItem(`dualspace_notes_${winId}`);
+            }
+        }
+
+        // Canvas Drawing Logic
+        const canvases = {};
+        function initCanvas(winId, clear = true) {
+            const canvas = document.getElementById(`canvas-${winId}`);
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            
+            // Save existing drawing before resizing
+            let tempCanvas;
+            if (!clear && canvas.width > 0) {
+                tempCanvas = document.createElement('canvas');
+                tempCanvas.width = canvas.width;
+                tempCanvas.height = canvas.height;
+                tempCanvas.getContext('2d').drawImage(canvas, 0, 0);
+            }
+
+            canvas.width = canvas.offsetWidth || rect.width;
+            canvas.height = (canvas.offsetHeight || rect.height) - 45; // subtract toolbar height
+
+            if (tempCanvas) {
+                ctx.drawImage(tempCanvas, 0, 0);
+            } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            if (!canvases[winId]) {
+                let drawing = false;
+                let lastX = 0;
+                let lastY = 0;
+
+                function getPos(e) {
+                    const r = canvas.getBoundingClientRect();
+                    return { x: e.clientX - r.left, y: e.clientY - r.top };
+                }
+
+                canvas.addEventListener('mousedown', e => {
+                    drawing = true;
+                    const p = getPos(e);
+                    lastX = p.x; lastY = p.y;
+                });
+
+                canvas.addEventListener('mousemove', e => {
+                    if (!drawing) return;
+                    const p = getPos(e);
+                    const color = document.getElementById(`brush-color-${winId}`).value;
+                    const size = document.getElementById(`brush-size-${winId}`).value;
+
+                    ctx.beginPath();
+                    ctx.moveTo(lastX, lastY);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = size;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    lastX = p.x; lastY = p.y;
+                });
+
+                canvas.addEventListener('mouseup', () => drawing = false);
+                canvas.addEventListener('mouseout', () => drawing = false);
+                canvases[winId] = true;
+            }
+        }
+
+        function clearCanvas(winId) {
+            const canvas = document.getElementById(`canvas-${winId}`);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Code Editor Preview Logic
+        function runCode(winId) {
+            const code = document.getElementById(`code-input-${winId}`).value;
+            const iframe = document.getElementById(`code-preview-${winId}`);
+            const doc = iframe.contentDocument || iframe.contentWindow.document;
+            doc.open();
+            doc.write(code);
+            doc.close();
+        }
+
+        // Auto-initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            runCode(1);
+            runCode(2);
+        });
+
+        window.addEventListener('resize', () => {
+            if (document.getElementById('content-1-canvas').classList.contains('active')) initCanvas(1, false);
+            if (document.getElementById('content-2-canvas').classList.contains('active')) initCanvas(2, false);
+        });
+    </script>
+</body>
+</html>
